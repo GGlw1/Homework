@@ -20,6 +20,7 @@ target_link_libraries(DINO_GAME PRIVATE
     SDL2
     SDL2_image
     SDL2_ttf
+    SDL2_mixer
 )
 
 if(WIN32)
