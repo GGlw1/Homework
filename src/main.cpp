@@ -4,6 +4,7 @@
 #include "Fireball.h"
 #include "Obstacle.h"
 #include <time.h>
+#include <stdio.h>
 
 #define WINDOW_WIDTH    1600
 #define WINDOW_HEIGHT   900
@@ -27,7 +28,7 @@ bool IsGameWelcome;
 bool IsGamePause;
 bool SPACE_PRESSED;
 bool DOWN_PRESSED;
-bool RESTART_PRESSED;
+bool NEED_RESTART;//重开
 bool ATTACK;
 int score;
 int current_high_score;
@@ -35,7 +36,6 @@ int obstacle_timer;
 Obstacle *obstacle_list[5];
 Fireball *fire_list[3];
 
-// 函数声明
 void Event_Loop();
 void Game_Init();
 void Background_Init();
@@ -102,7 +102,7 @@ void Game_Init() {
 
     SPACE_PRESSED = false;
     DOWN_PRESSED = false;
-    RESTART_PRESSED = false;
+    NEED_RESTART = false;
     ATTACK = false;
 
     memset(obstacle_list, 0, sizeof(obstacle_list));
@@ -127,6 +127,36 @@ void Event_Loop()
     while (1)
     {
         int Begin_Tick = SDL_GetTicks();
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+        {
+            if (event.type == SDL_QUIT) { DestroyGame(); QuitGame(); }
+            if (event.type == SDL_KEYDOWN) {
+                SDL_Keycode key = event.key.keysym.sym;
+                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP) {
+                    SPACE_PRESSED = true;
+                    if (IsGameWelcome) {
+                        IsGameWelcome = false;
+                        Setspeed = 2;
+                    }
+                }
+                if (key == SDLK_s || key == SDLK_DOWN) DOWN_PRESSED = true;
+                if (key == SDLK_a || key == SDLK_LEFT) Dino_GodMode(true);
+                if (key == SDLK_d || key == SDLK_RIGHT) ATTACK = true;
+                if (key == SDLK_r && IsGameOver) NEED_RESTART = true;
+                if (key == SDLK_ESCAPE && !IsGameWelcome && !IsGameOver) {
+                    IsGamePause = !IsGamePause;
+                }
+            }
+            if (event.type == SDL_KEYUP) {
+                SDL_Keycode key = event.key.keysym.sym;
+                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP) SPACE_PRESSED = false;
+                if (key == SDLK_s || key == SDLK_DOWN) { DOWN_PRESSED = false; Dino_DeSprint(); }
+                if (key == SDLK_a || key == SDLK_LEFT) Dino_GodMode(false);
+            }
+        }
+
+        if (NEED_RESTART) break;
 
         SDL_SetRenderDrawColor(Renderer, 32, 33, 36, 255);
         SDL_RenderClear(Renderer);
@@ -143,19 +173,15 @@ void Event_Loop()
             Background_Update(LAYER_GROUND, Setspeed);
         }
 
+        if (IsGameWelcome) {
+            Setspeed = 0;
+        }
+
+        Key_Interact();
+
         if (!IsGamePause)
         {
             Dino_Update();
-            Key_Interact();
-
-            if (IsGameWelcome) {
-                Print_Game(Renderer, -1);
-                Setspeed = 0;
-                if (SPACE_PRESSED) {
-                    IsGameWelcome = false;
-                    Setspeed = 2;
-                }
-            }
 
             if (!IsGameWelcome && !IsGameOver) {
                 score += Setspeed;
@@ -171,7 +197,8 @@ void Event_Loop()
                     Spawn_Obstacle();
                     obstacle_timer = 0;
                 }
-                //火球
+                
+                //火球发射
                 if (ATTACK) {
                     for (int i = 0; i < 3; i++) {
                         if (fire_list[i] == NULL) {
@@ -194,7 +221,7 @@ void Event_Loop()
                 }
                 Check_Fire_Collision();
 
-                //障碍物
+                //障碍物更新+碰撞
                 for (int i = 0; i < 5; i++) {
                     if (obstacle_list[i] != NULL) {
                         Obstacle_Update(obstacle_list[i]);
@@ -206,22 +233,14 @@ void Event_Loop()
                     }
                 }
 
-                //结束
+                //结束判定
                 if (Dino_Failed()) {
                     IsGameOver = true;
                     Setspeed = 0;
                 }
             }
-
-            //结束界面
-            if (IsGameOver) {
-                Print_Game(Renderer, -2);
-            }
-        }else{
-            Print_Game(Renderer, -3);
         }
-
-////////////////////////////////////绘制/////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////////////////
         Background_Draw(Renderer, LAYER_STAR);
         Background_Draw(Renderer, LAYER_MOON);
         Background_Draw(Renderer, LAYER_CLOUD);
@@ -240,32 +259,24 @@ void Event_Loop()
         UI_Draw(Renderer);
         Print_Score(Renderer, score / 10, current_high_score / 10);
 
-        SDL_RenderPresent(Renderer);
-
-        ///////////////////////////事件/////////////////////////////
-        SDL_Event event;
-        while (SDL_PollEvent(&event))
-        {
-            if (event.type == SDL_QUIT) { DestroyGame(); QuitGame(); }
-            if (event.type == SDL_KEYDOWN) {
-                SDL_Keycode key = event.key.keysym.sym;
-                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP) SPACE_PRESSED = true;
-                if (key == SDLK_s || key == SDLK_DOWN) DOWN_PRESSED = true;
-                if (key == SDLK_a || key == SDLK_LEFT) Dino_GodMode(true);
-                if (key == SDLK_d || key == SDLK_RIGHT) ATTACK = true;
-                if (key == SDLK_r) RESTART_PRESSED = true;
-                if (key == SDLK_ESCAPE && !IsGameWelcome && !IsGameOver) IsGamePause = !IsGamePause;
-            }
-            if (event.type == SDL_KEYUP) {
-                SDL_Keycode key = event.key.keysym.sym;
-                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP) SPACE_PRESSED = false;
-                if (key == SDLK_s || key == SDLK_DOWN) { DOWN_PRESSED = false; Dino_DeSprint(); }
-                if (key == SDLK_a || key == SDLK_LEFT) Dino_GodMode(false);
-            }
+        //滤镜
+        if (IsGameWelcome || IsGameOver || IsGamePause) {
+            SDL_SetRenderDrawBlendMode(Renderer, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(Renderer, 0, 0, 0, 150);
+            SDL_Rect full_screen = {0, 0, WINDOW_WIDTH, WINDOW_HEIGHT};
+            SDL_RenderFillRect(Renderer, &full_screen);
+            SDL_SetRenderDrawBlendMode(Renderer, SDL_BLENDMODE_NONE);
         }
 
-        //重启
-        if (RESTART_PRESSED && IsGameOver) break;
+        if (IsGameWelcome) {
+            Print_Game(Renderer, -1);
+        } else if (IsGameOver) {
+            Print_Game(Renderer, -2);
+        } else if (IsGamePause) {
+            Print_Game(Renderer, -3);
+        }
+
+        SDL_RenderPresent(Renderer);
 
         //锁帧
         int End_Tick = SDL_GetTicks();

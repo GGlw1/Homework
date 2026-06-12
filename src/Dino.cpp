@@ -3,40 +3,36 @@
 Dino Player;
 
 static bool global_audio_initialized = false;
+static Mix_Chunk* JUMP_SOUND = NULL;
+static Mix_Chunk* SCORE_SOUND = NULL;
+static Mix_Chunk* HURT_SOUND = NULL;
+static Mix_Chunk* GOD_SOUND = NULL;
+static Mix_Chunk* SHOOT_SOUND = NULL;
 
-static void Play(const char* file) {
+static void Play(Mix_Chunk* sound) {
     
-    if (!global_audio_initialized) {
-        return;
-    }
-
-    Mix_Chunk* s = Mix_LoadWAV(file);
-
-    if (s) { 
-        Mix_PlayChannel(-1, s, 0);
-        Mix_FreeChunk(s);
-    }
+    if (!global_audio_initialized) return;
+        Mix_PlayChannel(-1, sound, 0);
 
 }
 
 void Dino_Init() {
 
     if (!global_audio_initialized) {
-        if (!(SDL_WasInit(SDL_INIT_AUDIO))) {
-            if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0) {
-                printf("SDL_Init_Audio Failed: %s\n", SDL_GetError());
-            }
-        }
-
         if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
-            printf("SDL_mixer Failed: %s\n", Mix_GetError());
+            printf("Audios_Init Failed: %s\n", Mix_GetError());
         } else {
             Mix_AllocateChannels(8);
-            Mix_Volume(-1, 80);
+            Mix_Volume(-1, MIX_MAX_VOLUME);
+
+            JUMP_SOUND = Mix_LoadWAV("../resource/Audios/JUMP.wav");
+            SCORE_SOUND = Mix_LoadWAV("../resource/Audios/SCORE.wav");
+            HURT_SOUND = Mix_LoadWAV("../resource/Audios/HURT.wav");
+            GOD_SOUND = Mix_LoadWAV("../resource/Audios/GOD.wav");
+            SHOOT_SOUND = Mix_LoadWAV("../resource/Audios/SHOOT.wav");
             global_audio_initialized = true;
         }
     }
-
 
     Player.HP=3;
     Player.EP=3;
@@ -78,8 +74,12 @@ void Dino_Quit()
 {
     if (global_audio_initialized) {
         Mix_HaltChannel(-1);
+        if (JUMP_SOUND) Mix_FreeChunk(JUMP_SOUND);
+        if (SCORE_SOUND) Mix_FreeChunk(SCORE_SOUND);
+        if (HURT_SOUND) Mix_FreeChunk(HURT_SOUND);
+        if (GOD_SOUND) Mix_FreeChunk(GOD_SOUND);
+        if (SHOOT_SOUND) Mix_FreeChunk(SHOOT_SOUND);
         Mix_CloseAudio();
-        Mix_Quit();
         global_audio_initialized = false;
     }
 }
@@ -121,6 +121,7 @@ void Dino_Use_EP()
 {
     if (Player.EP > 0) {
         Player.EP--;
+        Play(SHOOT_SOUND);
     }
 }
 
@@ -130,7 +131,7 @@ void Dino_Hit(bool is_energy)
     if (is_energy) {
         if (Player.EP < 3) {
             Player.EP++;
-            Play("../resource/Audios/SCORE.wav");
+            Play(SCORE_SOUND);
         }
     } 
     //其他
@@ -143,7 +144,7 @@ void Dino_Hit(bool is_energy)
         }
         Player.After_Hit = true;
         Player.Hurt_Flash_Timer = HURT_FLASH_DURATION;
-        Play("../resource/Audios/HURT.wav");
+        Play(HURT_SOUND);
 
         if (Player.HP <= 0) {
             Player.Failed = true;
@@ -157,7 +158,7 @@ void Dino_Jump()
     if (!Player.IsInAir && !Player.IsSprint) {
         Player.Velocity = JUMP_VELOCITY;
         Player.IsInAir = true;
-        Play("../resource/Audios/JUMP.wav");
+        Play(JUMP_SOUND);
     }
 }
 
@@ -167,7 +168,7 @@ void Dino_GodMode(bool is_press)
         Player.God_Mode = true;
         Player.God_Mode_Timer = GOD_MODE_DURATION;
         Player.EP = 0;
-        Play("../resource/Audios/GOD.wav");
+        Play(GOD_SOUND); 
     }
 }
 
