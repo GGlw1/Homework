@@ -7,7 +7,7 @@
 
 #define WINDOW_WIDTH    1600
 #define WINDOW_HEIGHT   900
-#define FRAMERATE       60//60帧
+#define FRAMERATE       60
 
 #undef main
 
@@ -21,7 +21,7 @@ Background *LAYER_STAR;
 
 //游戏相关
 int Setspeed;
-int Setspeedsaver;//暂停保存速度
+int Setspeedsaver;
 bool IsGameOver;
 bool IsGameWelcome;
 bool IsGamePause;
@@ -32,17 +32,18 @@ bool ATTACK;
 int score;
 int current_high_score;
 int obstacle_timer;
-//最多存在5个障碍物和三个火球
 Obstacle *obstacle_list[5];
 Fireball *fire_list[3];
 
+// 函数声明
 void Event_Loop();
 void Game_Init();
+void Background_Init();
 void DestroyGame();
 void QuitGame();
 void Spawn_Obstacle();
 void Check_Fire_Collision();
-void Framerate_Control(int begin_tick);
+void Key_Interact();
 
 int main()
 {
@@ -115,149 +116,77 @@ void Background_Init() {
     LAYER_STAR = Background_Create(4, 2);
 }
 
+void Key_Interact() {
+    if (IsGameOver) return;
+    if (DOWN_PRESSED) Dino_Sprint();
+    if (SPACE_PRESSED) Dino_Jump();
+}
+
 void Event_Loop()
 {
     while (1)
     {
-        int begin_tick = SDL_GetTicks();
-        SDL_Event event;
+        int Begin_Tick = SDL_GetTicks();
 
         SDL_SetRenderDrawColor(Renderer, 32, 33, 36, 255);
         SDL_RenderClear(Renderer);
 
-        while (SDL_PollEvent(&event))
-        {
-            if (event.type == SDL_QUIT)
-            {
-                DestroyGame();
-                QuitGame();
-            }
-
-            if (event.type == SDL_KEYDOWN)
-            {
-                SDL_KeyCode key = event.key.keysym.sym;
-                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP)
-                {
-                    SPACE_PRESSED = true;
-                }
-                if (key == SDLK_s || key == SDLK_DOWN)
-                {
-                    DOWN_PRESSED = true;
-                }
-                if (key == SDLK_a || key == SDLK_LEFT)
-                {
-                    Dino_GodMode(true);
-                }
-                if (key == SDLK_d || key == SDLK_RIGHT)
-                {
-                    ATTACK = true;
-                }
-                if (key == SDLK_r)
-                {
-                    RESTART_PRESSED = true;
-                }
-                if (key == SDLK_ESCAPE && !IsGameWelcome && !IsGameOver)
-                {
-                    IsGamePause = !IsGamePause;
-                }
-            }
-            if (event.type == SDL_KEYUP)
-            {
-                SDL_KeyCode key = event.key.keysym.sym;
-
-                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP)
-                {
-                    SPACE_PRESSED = false;
-                }
-                if (key == SDLK_s || key == SDLK_DOWN)
-                {
-                    DOWN_PRESSED = false;
-                    Dino_DeSprint();
-                }
-            }
-        if (IsGamePause)
-        {
-            Setspeedsaver = Setspeed;
-            Setspeed = 0;
-            Print_Game(Renderer, -3);
+        if(IsGamePause){
+            Background_Update(LAYER_STAR, 0);
+            Background_Update(LAYER_MOON, 0);
+            Background_Update(LAYER_CLOUD, 0);
+            Background_Update(LAYER_GROUND, 0);
+        }else{
+            Background_Update(LAYER_STAR, Setspeed);
+            Background_Update(LAYER_MOON, Setspeed);
+            Background_Update(LAYER_CLOUD, Setspeed);
+            Background_Update(LAYER_GROUND, Setspeed);
         }
-        else
-        {
-            Setspeed = Setspeedsaver;
-        }
-
-        Background_Update(LAYER_STAR, Setspeed);
-        Background_Update(LAYER_MOON, Setspeed);
-        Background_Update(LAYER_CLOUD, Setspeed);
-        Background_Update(LAYER_GROUND, Setspeed);
 
         if (!IsGamePause)
         {
             Dino_Update();
-            if (IsGameWelcome)
-            {
+            Key_Interact();
+
+            if (IsGameWelcome) {
                 Print_Game(Renderer, -1);
                 Setspeed = 0;
-                if (SPACE_PRESSED)
-                {
+                if (SPACE_PRESSED) {
                     IsGameWelcome = false;
                     Setspeed = 2;
                 }
             }
 
-            if (!IsGameWelcome && !IsGameOver)
-            {
-                if (DOWN_PRESSED)
-                {
-                    Dino_Sprint();
-                }
-                if (SPACE_PRESSED)
-                {
-                    Dino_Jump();
-                }
+            if (!IsGameWelcome && !IsGameOver) {
                 score += Setspeed;
-                if (score > current_high_score)
-                {
+                if (score > current_high_score) {
                     current_high_score = score;
                     SaveHighScore(current_high_score);
                 }
-                //场景加速
-                if (score > 3000)
-                    Setspeed = 3;
-                if (score > 6000)
-                    Setspeed = 4;
+                if (score > 3000) Setspeed = 3;
+                if (score > 6000) Setspeed = 4;
 
                 obstacle_timer++;
-                if (obstacle_timer > 120 / Setspeed)
-                {
+                if (obstacle_timer > 120 / Setspeed) {
                     Spawn_Obstacle();
                     obstacle_timer = 0;
                 }
-                //火球发射
-                if (ATTACK)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        if (fire_list[i] == NULL)
-                        {
+                //火球
+                if (ATTACK) {
+                    for (int i = 0; i < 3; i++) {
+                        if (fire_list[i] == NULL) {
                             fire_list[i] = Fireball_Create(Dino_Get_Y());
-                            if (fire_list[i] != NULL)
-                            {
-                                Dino_Use_EP();
-                            }
+                            if (fire_list[i] != NULL) Dino_Use_EP();
                             break;
                         }
                     }
                     ATTACK = false;
                 }
 
-                //火球更新和碰撞检测
-                for (int i = 0; i < 3; i++)
-                {
-                    if (fire_list[i] != NULL)
-                    {
-                        if (Fireball_Update(fire_list[i]))
-                        {
+                //火球更新+碰撞
+                for (int i = 0; i < 3; i++) {
+                    if (fire_list[i] != NULL) {
+                        if (Fireball_Update(fire_list[i])) {
                             Fireball_Destroy(fire_list[i]);
                             fire_list[i] = NULL;
                         }
@@ -265,72 +194,84 @@ void Event_Loop()
                 }
                 Check_Fire_Collision();
 
-                //障碍物更新+碰撞
-                for (int i = 0; i < 5; i++)
-                {
-                    if (obstacle_list[i] != NULL)
-                    {
+                //障碍物
+                for (int i = 0; i < 5; i++) {
+                    if (obstacle_list[i] != NULL) {
                         Obstacle_Update(obstacle_list[i]);
                         Obstacle_Check_HitDino(obstacle_list[i]);
-                        if (obstacle_list[i]->pos.x < -200)
-                        {
+                        if (obstacle_list[i]->pos.x < -200) {
                             Obstacle_Destroy(obstacle_list[i]);
                             obstacle_list[i] = NULL;
                         }
                     }
                 }
 
-                if (Dino_Failed())
-                {
+                //结束
+                if (Dino_Failed()) {
                     IsGameOver = true;
                     Setspeed = 0;
                 }
             }
 
-            if (IsGameOver)
-            {
+            //结束界面
+            if (IsGameOver) {
                 Print_Game(Renderer, -2);
-                if (RESTART_PRESSED)
-                {
-                    break;
-                }
             }
+        }else{
+            Print_Game(Renderer, -3);
         }
 
-//////////////////////////////////////////////////////        
-//////////////////----绘制----////////////////////////
-//////////////////////////////////////////////////////
+////////////////////////////////////绘制/////////////////////////////////////////////
+        Background_Draw(Renderer, LAYER_STAR);
+        Background_Draw(Renderer, LAYER_MOON);
+        Background_Draw(Renderer, LAYER_CLOUD);
+        Background_Draw(Renderer, LAYER_GROUND);
 
-        if (LAYER_STAR)    Background_Draw(Renderer, LAYER_STAR);
-        if (LAYER_MOON)    Background_Draw(Renderer, LAYER_MOON);
-        if (LAYER_CLOUD)   Background_Draw(Renderer, LAYER_CLOUD);
-        if (LAYER_GROUND)  Background_Draw(Renderer, LAYER_GROUND);
-
-        for (int i = 0; i < 5; i++)
-        {
+        for (int i = 0; i < 5; i++) {
             if (obstacle_list[i] != NULL)
-            {
                 Obstacle_Draw(Renderer, obstacle_list[i], Setspeed);
-            }
         }
-        //绘制火球
-        for (int i = 0; i < 3; i++)
-        {
+        for (int i = 0; i < 3; i++) {
             if (fire_list[i] != NULL)
-            {
                 Fireball_Draw(Renderer, fire_list[i]);
-            }
         }
 
-        //绘制恐龙+UI+分数
         Dino_Draw(Renderer);
         UI_Draw(Renderer);
-        Print_Score(Renderer, score / 10, current_high_score / 10);//计算分数和显示分数不一致
+        Print_Score(Renderer, score / 10, current_high_score / 10);
 
-        //刷新
         SDL_RenderPresent(Renderer);
 
-        Framerate_Control(begin_tick);
+        ///////////////////////////事件/////////////////////////////
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+        {
+            if (event.type == SDL_QUIT) { DestroyGame(); QuitGame(); }
+            if (event.type == SDL_KEYDOWN) {
+                SDL_Keycode key = event.key.keysym.sym;
+                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP) SPACE_PRESSED = true;
+                if (key == SDLK_s || key == SDLK_DOWN) DOWN_PRESSED = true;
+                if (key == SDLK_a || key == SDLK_LEFT) Dino_GodMode(true);
+                if (key == SDLK_d || key == SDLK_RIGHT) ATTACK = true;
+                if (key == SDLK_r) RESTART_PRESSED = true;
+                if (key == SDLK_ESCAPE && !IsGameWelcome && !IsGameOver) IsGamePause = !IsGamePause;
+            }
+            if (event.type == SDL_KEYUP) {
+                SDL_Keycode key = event.key.keysym.sym;
+                if (key == SDLK_w || key == SDLK_SPACE || key == SDLK_UP) SPACE_PRESSED = false;
+                if (key == SDLK_s || key == SDLK_DOWN) { DOWN_PRESSED = false; Dino_DeSprint(); }
+                if (key == SDLK_a || key == SDLK_LEFT) Dino_GodMode(false);
+            }
+        }
+
+        //重启
+        if (RESTART_PRESSED && IsGameOver) break;
+
+        //锁帧
+        int End_Tick = SDL_GetTicks();
+        int Delay_time = 1000 / FRAMERATE - (End_Tick - Begin_Tick);
+        if (Delay_time < 0) Delay_time = 0;
+        SDL_Delay(Delay_time);
     }
 }
 
@@ -360,15 +301,6 @@ void Check_Fire_Collision() {
     }
 }
 
-//60fps
-void Framerate_Control(int begin_tick) {
-    int frame_time = SDL_GetTicks() - begin_tick;
-    if (frame_time < 1000 / FRAMERATE) {
-        SDL_Delay(1000 / FRAMERATE - frame_time);
-    }
-}
-
-//销毁资源
 void DestroyGame() {
     for (int i = 0; i < 5; i++) if (obstacle_list[i]) Obstacle_Destroy(obstacle_list[i]);
     for (int i = 0; i < 3; i++) if (fire_list[i]) Fireball_Destroy(fire_list[i]);
@@ -381,7 +313,7 @@ void DestroyGame() {
     Dino_Quit();
     Resource_Destroy();
 }
-//退出
+
 void QuitGame() {
     SDL_DestroyRenderer(Renderer);
     SDL_DestroyWindow(Window);

@@ -1,4 +1,4 @@
-#include "BackGround.h"
+#include "Background.h"
 
 Background *Background_Create(int index, int SpeedMultiplier)
 {

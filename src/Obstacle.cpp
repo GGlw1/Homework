@@ -115,7 +115,7 @@ Obstacle* Obstacle_Spawn(SDL_Renderer* renderer, int index, int x, int y, int se
     switch (index)
     {
         case 1:
-        case 2:
+        case 2:{
             pos.y = rand() % 250 + 200;//随机高度
             pos.w = BIRD_WIDTH;
             pos.h = BIRD_HEIGHT;
@@ -129,6 +129,7 @@ Obstacle* Obstacle_Spawn(SDL_Renderer* renderer, int index, int x, int y, int se
                                              set_speed * 8, 0, 1);
             bird->animated = true;//翅膀动画
             return bird;
+        }
         case 3://BIG 1
             pos.y = 500;
             pos.w = CACTUS_BIG_WIDTH;
@@ -183,7 +184,8 @@ Obstacle* Obstacle_Spawn(SDL_Renderer* renderer, int index, int x, int y, int se
             collision_box.w = CACTUS_SMALL_WIDTH * 3;
             collision_box.h = CACTUS_SMALL_HEIGHT;
             return Obstacle_Create(Obstacle_Texture(6), pos, collision_box, set_speed * 8, 0, 1);
-        case 9://ENERGY
+        case 9:{
+            //ENERGY
             pos.y = rand() % 300 + 150;
             pos.w = 50;
             pos.h = 50;
@@ -195,6 +197,7 @@ Obstacle* Obstacle_Spawn(SDL_Renderer* renderer, int index, int x, int y, int se
             Obstacle* energy = Obstacle_Create(Obstacle_Texture(9), pos, collision_box,set_speed * 8, 0, 1);
             energy->is_energy = true;
             return energy;
+        }
         default:
             return NULL;
     }

@@ -179,7 +179,7 @@ void Print_Game(SDL_Renderer *renderer, int index)
             break;
 
         case -2: // 结束
-            text1 = "Oh You are Out of HP";
+            text1 = "You are Out of HP";
             text2 = "Press R to Restart!";
             rect1 = &GameState_Rect_1;
             rect2 = &GameState_Rect_2;

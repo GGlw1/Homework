@@ -8,7 +8,10 @@ aux_source_directory(src SRC_LIST)
 
 set(SDL2_ROOT ${PROJECT_SOURCE_DIR}/lib/x86_64-w64-mingw32)
 
-include_directories(${SDL2_ROOT}/include)
+include_directories(
+    ${SDL2_ROOT}/include
+    ${PROJECT_SOURCE_DIR}/include
+)
 
 link_directories(${SDL2_ROOT}/lib)
 
