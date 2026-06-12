@@ -87,17 +87,43 @@ Uint32 score_sound_len;
 SDL_AudioSpec JUMP_Spec;
 SDL_AudioSpec SCORE_Spec;
 
+void RenderTextInRect(SDL_Renderer* renderer, TTF_Font* font, const char* text, SDL_Color color, const SDL_Rect* rect)
+{
+    if (!renderer || !font || !text || !rect) return;
+
+    int text_w, text_h;
+    TTF_SizeText(font, text, &text_w, &text_h);
+
+    //矩形内居中
+    SDL_Rect center_rect = {
+        rect->x + (rect->w - text_w) / 2,
+        rect->y + (rect->h - text_h) / 2,
+        text_w,
+        text_h
+    };
+
+    SDL_Surface* surf = TTF_RenderUTF8_Blended(font, text, color);
+    if (!surf) return;
+
+    SDL_Texture* tex = SDL_CreateTextureFromSurface(renderer, surf);
+    if (tex) {
+        SDL_RenderCopy(renderer, tex, NULL, &center_rect);
+        SDL_DestroyTexture(tex);
+    }
+    SDL_FreeSurface(surf);
+}
+
 void Resource_Load(SDL_Renderer *renderer)
 {
     // 字体
     Font_Score = TTF_OpenFont(FONT_TTF, 32);
-    Font_GameState = TTF_OpenFont(FONT_TTF, 32);
+    Font_GameState = TTF_OpenFont(FONT_TTF, 40);
     Font_Color = (SDL_Color){255, 255, 255, 255}; // 白色
     
-    Score_Rect = (SDL_Rect){1260, 20, 100, 32};
-    HighScore_Rect = (SDL_Rect){1400, 20, 130, 32};
-    GameState_Rect_1 = (SDL_Rect){500, 300, 400, 32};
-    GameState_Rect_2 = (SDL_Rect){500, 350, 400, 32};
+    Score_Rect = (SDL_Rect){1120, 20, 100, 32};
+    HighScore_Rect = (SDL_Rect){1390, 20, 130, 32};
+    GameState_Rect_1 = (SDL_Rect){600, 300, 400, 32};
+    GameState_Rect_2 = (SDL_Rect){600, 350, 400, 32};
     
     Score_str = (char*)malloc(16 * sizeof(char));
     HighScore_str = (char*)malloc(16 * sizeof(char));
@@ -149,19 +175,8 @@ void Print_Score(SDL_Renderer *renderer, int score, int high_score)
     snprintf(Score_str, 12, "SCORE %d", score);
     snprintf(HighScore_str, 14, "HIGHEST %d", high_score);
 
-    SDL_Surface* surf_score = TTF_RenderUTF8_Blended(Font_Score, Score_str, Font_Color);
-    SDL_Surface* surf_highest = TTF_RenderUTF8_Blended(Font_Score, HighScore_str, Font_Color);
-
-    SDL_Texture* tex_score = SDL_CreateTextureFromSurface(renderer, surf_score);
-    SDL_Texture* tex_highest = SDL_CreateTextureFromSurface(renderer, surf_highest);
-
-    SDL_RenderCopy(renderer, tex_score, NULL, &Score_Rect);
-    SDL_RenderCopy(renderer, tex_highest, NULL, &HighScore_Rect);
-
-    SDL_FreeSurface(surf_score);
-    SDL_FreeSurface(surf_highest);
-    SDL_DestroyTexture(tex_score);
-    SDL_DestroyTexture(tex_highest);
+    RenderTextInRect(renderer, Font_Score, Score_str, Font_Color, &Score_Rect);
+    RenderTextInRect(renderer, Font_Score, HighScore_str, Font_Color, &HighScore_Rect);
 }
 
 void Print_Game(SDL_Renderer *renderer, int index)
@@ -195,28 +210,8 @@ void Print_Game(SDL_Renderer *renderer, int index)
         default:
             return;
     }
-
-    SDL_Surface *surf1 = NULL, *surf2 = NULL;
-    SDL_Texture *texture1 = NULL, *texture2 = NULL;
-
-    // 第一行文字
-    surf1 = TTF_RenderUTF8_Blended(Font_GameState, text1, Font_Color);
-    if (surf1) {
-        texture1 = SDL_CreateTextureFromSurface(renderer, surf1);
-        SDL_RenderCopy(renderer, texture1, NULL, rect1);
-    }
-
-    // 第二行文字
-    surf2 = TTF_RenderUTF8_Blended(Font_GameState, text2, Font_Color);
-    if (surf2) {
-        texture2 = SDL_CreateTextureFromSurface(renderer, surf2);
-        SDL_RenderCopy(renderer, texture2, NULL, rect2);
-    }
-    
-    SDL_FreeSurface(surf1);
-    SDL_FreeSurface(surf2);
-    SDL_DestroyTexture(texture1);
-    SDL_DestroyTexture(texture2);
+    RenderTextInRect(renderer, Font_GameState, text1, Font_Color, rect1);
+    RenderTextInRect(renderer, Font_GameState, text2, Font_Color, rect2);
 }
 
 SDL_Texture* UI_Texture(int index)

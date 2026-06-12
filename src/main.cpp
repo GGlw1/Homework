@@ -163,8 +163,8 @@ void Event_Loop()
                     current_high_score = score;
                     SaveHighScore(current_high_score);
                 }
-                if (score > 3000) Setspeed = 3;
-                if (score > 6000) Setspeed = 4;
+                if (score > 4000) Setspeed = 3;
+                if (score > 7000) Setspeed = 4;
 
                 obstacle_timer++;
                 if (obstacle_timer > 120 / Setspeed) {
