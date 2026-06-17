@@ -1,6 +1,6 @@
 #include "Background.h"
 
-Background *Background_Create(int index, int SpeedMultiplier)
+Background *Background_Create(int index, float SpeedMultiplier)
 {
 
     Background *self = (Background*)malloc(sizeof(Background));
@@ -32,7 +32,7 @@ Background *Background_Create(int index, int SpeedMultiplier)
     return self;
 }
 
-void Background_Update(Background *self, int base_speed)
+void Background_Update(Background *self, float base_speed)
 {
     if (!self || !self->Text) return;
 

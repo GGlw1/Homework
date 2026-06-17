@@ -11,9 +11,9 @@ typedef struct {
     SDL_Texture *Text;
 } Background;
 
-Background *Background_Create(int index, int SpeedMultiplier);
+Background *Background_Create(int index, float SpeedMultiplier);
 
-void Background_Update(Background *self, int base_speed);
+void Background_Update(Background *self, float base_speed);
 
 void Background_Draw(SDL_Renderer *renderer, Background *self);
 

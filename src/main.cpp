@@ -21,8 +21,8 @@ Background *LAYER_MOON;
 Background *LAYER_STAR;
 
 //游戏相关
-int Setspeed;
-int Setspeedsaver;
+float Setspeed;
+float Setspeedsaver;
 bool IsGameOver;
 bool IsGameWelcome;
 bool IsGamePause;
@@ -189,23 +189,29 @@ void Event_Loop()
                     current_high_score = score;
                     SaveHighScore(current_high_score);
                 }
-                if (score > 4000) Setspeed = 3;
-                if (score > 7000) Setspeed = 4;
+            if (score > 5000)  Setspeed = 2.5f;
+            if (score > 10000) Setspeed = 2.8f;
+            if (score > 12000) Setspeed = 3.0f;
+            if (score > 18000) Setspeed = 3.3f;
+            if (score > 25000) Setspeed = 3.7f;
+            if (score > 30000) Setspeed = 4.0f;
 
                 obstacle_timer++;
-                if (obstacle_timer > 120 / Setspeed) {
+                if (obstacle_timer > 120.0 / Setspeed) {
                     Spawn_Obstacle();
                     obstacle_timer = 0;
                 }
                 
                 //火球发射
                 if (ATTACK) {
-                    for (int i = 0; i < 3; i++) {
-                        if (fire_list[i] == NULL) {
-                            fire_list[i] = Fireball_Create(Dino_Get_Y());
-                            if (fire_list[i] != NULL) Dino_Use_EP();
-                            break;
+                    if(Dino_Get_EP()>0){
+                        for (int i = 0; i < 3; i++) {
+                            if (fire_list[i] == NULL) {
+                                fire_list[i] = Fireball_Create(Dino_Get_Y());
+                                if (fire_list[i] != NULL) Dino_Use_EP();
+                                break;
                         }
+                    }
                     }
                     ATTACK = false;
                 }
@@ -224,7 +230,7 @@ void Event_Loop()
                 //障碍物更新+碰撞
                 for (int i = 0; i < 5; i++) {
                     if (obstacle_list[i] != NULL) {
-                        Obstacle_Update(obstacle_list[i]);
+                        Obstacle_Update(obstacle_list[i],Setspeed);
                         Obstacle_Check_HitDino(obstacle_list[i]);
                         if (obstacle_list[i]->pos.x < -200) {
                             Obstacle_Destroy(obstacle_list[i]);
@@ -248,7 +254,7 @@ void Event_Loop()
 
         for (int i = 0; i < 5; i++) {
             if (obstacle_list[i] != NULL)
-                Obstacle_Draw(Renderer, obstacle_list[i], Setspeed);
+                Obstacle_Draw(Renderer, obstacle_list[i]);
         }
         for (int i = 0; i < 3; i++) {
             if (fire_list[i] != NULL)
@@ -267,7 +273,6 @@ void Event_Loop()
             SDL_RenderFillRect(Renderer, &full_screen);
             SDL_SetRenderDrawBlendMode(Renderer, SDL_BLENDMODE_NONE);
         }
-
         if (IsGameWelcome) {
             Print_Game(Renderer, -1);
         } else if (IsGameOver) {
@@ -275,7 +280,6 @@ void Event_Loop()
         } else if (IsGamePause) {
             Print_Game(Renderer, -3);
         }
-
         SDL_RenderPresent(Renderer);
 
         //锁帧
@@ -287,6 +291,17 @@ void Event_Loop()
 }
 
 void Spawn_Obstacle(){
+    //障碍物至少隔500像素
+    int last_obstacle_x = -1000; 
+    for (int i = 4; i >= 0; i--) {
+        if (obstacle_list[i] != NULL) {
+            last_obstacle_x = obstacle_list[i]->pos.x;
+            break;
+        }
+    }
+    if (last_obstacle_x > WINDOW_WIDTH - 500) {
+        return;
+    }
     int index = rand() % 9 + 1;
     for (int i = 0; i < 5; i++) {
         if (obstacle_list[i] == NULL) {

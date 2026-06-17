@@ -14,11 +14,9 @@ static int bird_animated_timer = 0;//鸟动画计时器
 Obstacle* Obstacle_Create(SDL_Texture* texture, SDL_Rect pos, SDL_Rect collision_box,int speed_x, int speed_y, int health)
 {
     Obstacle* obstacle = (Obstacle*)malloc(sizeof(Obstacle));
-    
     if (!obstacle) {
         return NULL;
     }
-
     obstacle->texture = texture;
     obstacle->pos = pos;
     obstacle->collision_box = collision_box;
@@ -27,7 +25,6 @@ Obstacle* Obstacle_Create(SDL_Texture* texture, SDL_Rect pos, SDL_Rect collision
     obstacle->health = health;
     obstacle->animated = false;
     obstacle->is_energy = false;
-    
     return obstacle;
 
 }
@@ -63,15 +60,16 @@ void Obstacle_Move_Out_Of_Screen(Obstacle* self)
     }
 }
 
-void Obstacle_Update(Obstacle* self)
+void Obstacle_Update(Obstacle* self,float current_speed)
 {
     if (!self) return;
 
+    self->speed_x = (int)(current_speed*8.0f);
     self->pos.x -= self->speed_x;
     self->pos.y -= self->speed_y;
 
-    self->collision_box.x = self->pos.x;
-    self->collision_box.y = self->pos.y;
+    self->collision_box.x -= self->speed_x;
+    self->collision_box.y -= self->speed_y;
 
     if (self->animated)
     {
@@ -92,11 +90,12 @@ void Obstacle_Update(Obstacle* self)
     }
 }
 
-void Obstacle_Draw(SDL_Renderer* renderer, Obstacle* self, int speed)
+void Obstacle_Draw(SDL_Renderer* renderer, Obstacle* self)
 {
     if (!self || !renderer) return;
-    self->speed_x = speed * 8;
     SDL_RenderCopy(renderer,self->texture,NULL,&self->pos);
+    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    SDL_RenderDrawRect(renderer, &self->collision_box);
 }
 
 void Obstacle_Destroy(Obstacle* self)
@@ -120,8 +119,8 @@ Obstacle* Obstacle_Spawn(SDL_Renderer* renderer, int index, int x, int y, int se
             pos.w = BIRD_WIDTH;
             pos.h = BIRD_HEIGHT;
 
-            collision_box.x = pos.x+40;
-            collision_box.y = pos.y+45;
+            collision_box.x = pos.x+30;
+            collision_box.y = pos.y+70;
             collision_box.w = 120;
             collision_box.h = 60;
 
@@ -189,7 +188,6 @@ Obstacle* Obstacle_Spawn(SDL_Renderer* renderer, int index, int x, int y, int se
             pos.y = rand() % 300 + 150;
             pos.w = 50;
             pos.h = 50;
-
             collision_box.x = pos.x + 10;
             collision_box.y = pos.y + 10;
             collision_box.w = 30;

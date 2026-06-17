@@ -286,6 +286,9 @@ void Dino_Draw(SDL_Renderer *renderer)
     SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
     SDL_SetTextureAlphaMod(tex, alpha);
     SDL_RenderCopy(renderer, tex, NULL, &Player.Pos);
+
+    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    SDL_RenderDrawRect(renderer, &Player.Collision_Box);
     
 }
 
