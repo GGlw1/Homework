@@ -94,8 +94,8 @@ void Obstacle_Draw(SDL_Renderer* renderer, Obstacle* self)
 {
     if (!self || !renderer) return;
     SDL_RenderCopy(renderer,self->texture,NULL,&self->pos);
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-    SDL_RenderDrawRect(renderer, &self->collision_box);
+    // SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    // SDL_RenderDrawRect(renderer, &self->collision_box);
 }
 
 void Obstacle_Destroy(Obstacle* self)
